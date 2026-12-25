@@ -1,31 +1,36 @@
-name: Release zip
+name: Release assets
 
 on:
   release:
     types: [published]
 
-permissions:
-  contents: write
+permissions: {}
 
 jobs:
-  zip:
-    runs-on: "ubuntu-26.04"
-    env:
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      TAG: ${{ github.event.release.tag_name }}
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     steps:
-      - uses: actions/checkout@v5
-
-      - name: Align manifest version to tag version
-        run: |
-          VERSION="${TAG#v}"
-          jq --arg v "$VERSION" '.version = $v' custom_components/mylight150/manifest.json > /tmp/manifest.json
-          mv /tmp/manifest.json custom_components/mylight150/manifest.json
-
-      - name: Generate zip
-        run: |
-          cd custom_components/mylight150
-          zip -r ../../mylight150.zip ./
-
-      - name: Attach zip to release
-        run: gh release upload "$TAG" mylight150.zip --clobber
+      - name: Checkout the released tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          persist-credentials: false
+      - name: Build deterministic release assets
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: python3 scripts/build_release.py "$RELEASE_TAG"
+      - name: Attest release assets
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+        with:
+          subject-path: |
+            dist/mylight150.zip
+            dist/SHA256SUMS
+      - name: Upload immutable release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload --repo "${{ github.repository }}" "$RELEASE_TAG" dist/mylight150.zip dist/SHA256SUMS
