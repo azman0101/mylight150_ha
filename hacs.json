@@ -1,4 +1,6 @@
 {
     "name": "mylight150",
-    "homeassistant": "2024.11.0"
+    "zip_release": true,
+    "homeassistant": "2024.11.0",
+    "filename": "mylight150.zip"
 }
