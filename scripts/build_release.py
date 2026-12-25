@@ -2,9 +2,9 @@
 
 import hashlib
 import json
-from pathlib import Path
 import sys
 import zipfile
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "custom_components" / "mylight150"
@@ -23,11 +23,18 @@ def build(tag: str) -> None:
         for path in sorted(SOURCE.rglob("*")):
             if path.is_symlink():
                 raise SystemExit("Unexpected symlink")
-            if not path.is_file() or "__pycache__" in path.parts or path.suffix == ".pyc":
+            if not path.is_file():
+                continue
+            if "__pycache__" in path.parts or path.suffix == ".pyc":
                 continue
             info = zipfile.ZipInfo(path.relative_to(SOURCE).as_posix())
             info.external_attr = 0o100644 << 16
-            output.writestr(info, path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+            output.writestr(
+                info,
+                path.read_bytes(),
+                compress_type=zipfile.ZIP_DEFLATED,
+                compresslevel=9,
+            )
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     (DIST / "SHA256SUMS").write_text(f"{digest}  {archive.name}\n", encoding="utf-8")
 
