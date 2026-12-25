@@ -1,15 +1,16 @@
-# Home Assistant mylight150 Integration
+# MyLight150 for Home Assistant
 
-[![ML150xHA](ML150xHA_EN.jpg)][releases]
+[![MyLight150](ML150xHA_EN.jpg)][releases]
 
-[![GitHub Release][releases-shield]][releases] 
-[![Marketplace][marketplacebadge]][marketplace]
-[![License][license-shield]](LICENSE)
-
-[![GitHub Activity][commits-shield]][commits] 
-![Project Maintenance][maintenance-shield]
+[![GitHub Releases](docs/badges/releases.svg)][releases]
+[![Home Assistant Marketplace](docs/badges/marketplace.svg)][marketplace]
+[![MIT](docs/badges/license.svg)](LICENSE)
+[![GitHub Commits](docs/badges/activity.svg)][commits]
+[![azman0101](docs/badges/maintainer.svg)](https://github.com/azman0101)
 
 🌐 **English** | [Français](README.md)
+
+Community fork of [Racailloux/mylight150_ha](https://github.com/Racailloux/mylight150_ha), maintained by [azman0101](https://github.com/azman0101). Sign in with your MyLight email and password. This version supports one account per Home Assistant instance.
 
 ## Description
 
@@ -25,7 +26,7 @@ There are two ways this integration can be installed into [Home Assistant](https
 
 The easiest and recommended way is to install the integration using the [Marketplace](https://www.home-assistant.io/integrations/marketplace/), which makes future updates easy to track and install.
 
-[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)][marketplace]
+[Open the azman0101 repository in Marketplace][marketplace]
 
 Alternatively, installation can be done manually by copying the files in this repository into the `custom_components` directory in the Home Assistant configuration directory:
 
@@ -137,11 +138,6 @@ Find configuration options under **Settings ➤ Devices & Services ➤ Integrati
 ---
 
 [mylight150]: https://www.mylight-systems.com/
-[commits-shield]: https://img.shields.io/github/commit-activity/y/Racailloux/mylight150_ha.svg?style=for-the-badge
-[commits]: https://github.com/Racailloux/mylight150_ha/commits/main
-[marketplacebadge]: https://img.shields.io/badge/Marketplace-Default-41BDF5.svg?style=for-the-badge
-[marketplace]: https://my.home-assistant.io/redirect/marketplace_repository/?owner=Racailloux&repository=mylight150_ha&category=integration
-[license-shield]: https://img.shields.io/github/license/Racailloux/mylight150_ha.svg?style=for-the-badge
-[maintenance-shield]: https://img.shields.io/badge/maintainer-Racailloux-blue.svg?style=for-the-badge
-[releases-shield]: https://img.shields.io/github/release/Racailloux/mylight150_ha.svg?style=for-the-badge
-[releases]: https://github.com/Racailloux/mylight150_ha/releases
+[commits]: https://github.com/azman0101/mylight150_ha/commits/main
+[marketplace]: https://my.home-assistant.io/redirect/marketplace_repository/?owner=azman0101&repository=mylight150_ha&category=integration
+[releases]: https://github.com/azman0101/mylight150_ha/releases

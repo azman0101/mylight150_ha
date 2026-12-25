@@ -1,16 +1,16 @@
-# Home Assistant mylight150 Integration
-  
-[![ML150xHA](ML150xHA_FR.jpg)][releases]
+# MyLight150 pour Home Assistant
 
-[![GitHub Release][releases-shield]][releases] 
-[![Marketplace][marketplacebadge]][marketplace]
-[![License][license-shield]](LICENSE)
+[![MyLight150](ML150xHA_FR.jpg)][releases]
 
-[![GitHub Activity][commits-shield]][commits] 
-![Project Maintenance][maintenance-shield]
+[![GitHub Releases](docs/badges/releases.svg)][releases]
+[![Home Assistant Marketplace](docs/badges/marketplace.svg)][marketplace]
+[![MIT](docs/badges/license.svg)](LICENSE)
+[![GitHub Commits](docs/badges/activity.svg)][commits]
+[![azman0101](docs/badges/maintainer.svg)](https://github.com/azman0101)
 
 🌐 [English](README_EN.md) | **Français**
 
+Fork communautaire de [Racailloux/mylight150_ha](https://github.com/Racailloux/mylight150_ha), maintenu par [azman0101](https://github.com/azman0101). La connexion utilise l’adresse e-mail et le mot de passe MyLight. Cette version prend en charge un seul compte par instance Home Assistant.
 
 ## Description
 
@@ -25,9 +25,9 @@ Le tableau de bord énergie peut être alimenté par les capteurs fournis par l'
 Il existe deux méthodes pour installer cette intégration dans [Home Assistant](https://www.home-assistant.io) :
 
 ### Méthode recommandée : Via le Marketplace
-La méthode la plus simple et recommandée est d'utiliser le [Marketplace](https://www.home-assistant.io/integrations/marketplace/)), qui facilite le suivi et l'installation des mises à jour futures.
+La méthode la plus simple et recommandée est d'utiliser le [Marketplace](https://www.home-assistant.io/integrations/marketplace/), qui facilite le suivi et l'installation des mises à jour futures.
 
-[![Ouvre votre instance de Home Assistant et ouvre la page de l'intégration dans le Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)][marketplace]
+[Ouvrir le dépôt azman0101 dans le Marketplace][marketplace]
 
 ### Méthode manuelle
 Sinon, vous pouvez installer manuellement l'intégration en copiant les fichiers de ce dépôt dans le répertoire `custom_components` de votre installation Home Assistant :
@@ -140,12 +140,6 @@ Vous trouverez les options de configuration sous **Paramètres ➤ Appareils et 
 ---
 
 [mylight150]: https://www.mylight-systems.com/
-[commits-shield]: https://img.shields.io/github/commit-activity/y/Racailloux/mylight150_ha.svg?style=for-the-badge
-[commits]: https://github.com/Racailloux/mylight150_ha/commits/main
-[marketplacebadge]: https://img.shields.io/badge/Marketplace-Default-41BDF5.svg?style=for-the-badge
-[marketplace]: https://my.home-assistant.io/redirect/marketplace_repository/?owner=Racailloux&repository=mylight150_ha&category=integration
-[hacsbadge]: https://img.shields.io/badge/HACS-Default-orange.svg?style=for-the-badge
-[license-shield]: https://img.shields.io/github/license/Racailloux/mylight150_ha.svg?style=for-the-badge
-[maintenance-shield]: https://img.shields.io/badge/maintainer-Racailloux-blue.svg?style=for-the-badge
-[releases-shield]: https://img.shields.io/github/release/Racailloux/mylight150_ha.svg?style=for-the-badge
-[releases]: https://github.com/Racailloux/mylight150_ha/releases
+[commits]: https://github.com/azman0101/mylight150_ha/commits/main
+[marketplace]: https://my.home-assistant.io/redirect/marketplace_repository/?owner=azman0101&repository=mylight150_ha&category=integration
+[releases]: https://github.com/azman0101/mylight150_ha/releases
