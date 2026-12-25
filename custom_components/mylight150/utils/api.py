@@ -244,7 +244,9 @@ class Mylight150ApiClient:
         }
 
         try:
-            response = self._session.get(url, headers=headers, timeout=API_TIMEOUT)
+            response = self._session.get(
+                url, headers=headers, timeout=API_TIMEOUT, allow_redirects=False
+            )
             if response.status_code == 200:
                 return response.json()
         except RequestException as err:

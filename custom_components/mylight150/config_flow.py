@@ -59,6 +59,8 @@ async def _validate_credentials(
     except Exception:
         _LOGGER.exception("Config flow: unexpected error during login.")
         return "unexpected", DEFAULT_PRICING_TYPE
+    finally:
+        await api.async_close()
 
 
 class Mylight150ConfigFlow(ConfigFlow, domain=DOMAIN):
