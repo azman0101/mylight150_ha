@@ -14,38 +14,21 @@ from homeassistant.helpers.selector import (
     NumberSelectorMode,
 )
 
-from .api import Mylight150ApiClient, Mylight150ApiError, Mylight150AuthError
 from .const import (
     CONF_PASSWORD,
-    CONF_PRICING_BASE,
-    CONF_PRICING_OFFPEAK,
     CONF_PRICING_TYPE,
-    CONF_PRICING_TYPE_HPHC,
-    CONF_UPDATE_INITIAL,
     CONF_UPDATE_INTERVAL,
     CONF_USERNAME,
-    DEFAULT_PRICING_BASE,
-    DEFAULT_PRICING_OFFPEAK,
     DEFAULT_PRICING_TYPE,
-    DEFAULT_UPDATE_INITIAL,
     DEFAULT_UPDATE_INTERVAL,
     DOMAIN,
     MAX_UPDATE_INTERVAL,
     MIN_UPDATE_INTERVAL,
 )
 from .schema import vol
+from .utils.api import Mylight150ApiClient, Mylight150ApiError, Mylight150AuthError
 
 _LOGGER = logging.getLogger(__name__)
-
-
-# Numeric selector for pricing inputs
-_PRICING_SELECTOR = NumberSelectorConfig(
-    min=0.0,
-    max=200.0,
-    step=0.01,
-    unit_of_measurement="c€/kWh",
-    mode=NumberSelectorMode.BOX,
-)
 
 
 async def _validate_credentials(
@@ -55,7 +38,9 @@ async def _validate_credentials(
     api = Mylight150ApiClient(hass, username, password)
     try:
         # Try to connect to mylight using the given credentials
-        await api.async_login_test()
+        if not await api.async_login_test():
+            _LOGGER.info("Config flow: Connection test failed!")
+            return "invalid_credentials", DEFAULT_PRICING_TYPE
         _LOGGER.info("Config flow: Connection test successful!")
 
         # Use the open session to retrieve the pricing type
@@ -74,6 +59,8 @@ async def _validate_credentials(
     except Exception:
         _LOGGER.exception("Config flow: unexpected error during login.")
         return "unexpected", DEFAULT_PRICING_TYPE
+    finally:
+        await api.async_close()
 
 
 class Mylight150ConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -144,16 +131,6 @@ class Mylight150ConfigFlow(ConfigFlow, domain=DOMAIN):
                             MIN_UPDATE_INTERVAL,
                         )
                     ),
-                    CONF_UPDATE_INITIAL: user_input.get(
-                        CONF_UPDATE_INITIAL, DEFAULT_UPDATE_INITIAL
-                    ),
-                    CONF_PRICING_BASE: (
-                        user_input.get(CONF_PRICING_BASE, DEFAULT_PRICING_BASE) * 100
-                    ),
-                    CONF_PRICING_OFFPEAK: (
-                        user_input.get(CONF_PRICING_OFFPEAK, DEFAULT_PRICING_OFFPEAK)
-                        * 100
-                    ),
                 },
             )
         # Base schema common for every pricing type
@@ -170,23 +147,7 @@ class Mylight150ConfigFlow(ConfigFlow, domain=DOMAIN):
                     unit_of_measurement="min",
                 )
             ),
-            vol.Optional(
-                CONF_UPDATE_INITIAL,
-                default=DEFAULT_UPDATE_INITIAL,  # type: ignore # voluptuous stubs incorrects
-            ): bool,
-            vol.Optional(
-                CONF_PRICING_BASE,
-                default=(DEFAULT_PRICING_BASE * 100),  # type: ignore # voluptuous stubs incorrects
-            ): NumberSelector(_PRICING_SELECTOR),
         }
-        # Only for offpeak pricing type
-        if self._pricing_type == CONF_PRICING_TYPE_HPHC:
-            schema[
-                vol.Optional(
-                    CONF_PRICING_OFFPEAK,
-                    default=(DEFAULT_PRICING_OFFPEAK * 100),  # type: ignore # voluptuous stubs incorrects
-                )
-            ] = NumberSelector(_PRICING_SELECTOR)
 
         return self.async_show_form(
             step_id="options",
@@ -213,7 +174,10 @@ class Mylight150ConfigFlow(ConfigFlow, domain=DOMAIN):
                 if error_key:
                     _errors["base"] = error_key
                 else:
-                    return self.async_update_reload_and_abort(
+                    # clean full login instead of reusing a stale token.
+                    await _async_clear_token(self.hass, reconfigure_entry)
+
+                    return self.async_update_and_abort(
                         reconfigure_entry,
                         data_updates={
                             CONF_PASSWORD: password,
@@ -230,7 +194,7 @@ class Mylight150ConfigFlow(ConfigFlow, domain=DOMAIN):
                 {
                     vol.Required(
                         CONF_PASSWORD,
-                        default=reconfigure_entry.data.get(CONF_PASSWORD, ""),
+                        default="",
                     ): str,
                 }
             ),
@@ -250,23 +214,10 @@ class Mylight150ConfigFlow(ConfigFlow, domain=DOMAIN):
 # Options modifications
 class Mylight150OptionsFlowHandler(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None):
-        # pricing_type stored in the options at 1st config_flow
-        pricing_type = self.config_entry.data.get(
-            CONF_PRICING_TYPE, DEFAULT_PRICING_TYPE
-        )
 
         if user_input is not None:
             user_input[CONF_UPDATE_INTERVAL] = max(
                 int(user_input[CONF_UPDATE_INTERVAL]), MIN_UPDATE_INTERVAL
-            )
-            user_input[CONF_UPDATE_INITIAL] = user_input.get(
-                CONF_UPDATE_INITIAL, DEFAULT_UPDATE_INITIAL
-            )
-            user_input[CONF_PRICING_BASE] = (
-                user_input.get(CONF_PRICING_BASE, DEFAULT_PRICING_BASE) / 100
-            )
-            user_input[CONF_PRICING_OFFPEAK] = (
-                user_input.get(CONF_PRICING_OFFPEAK, DEFAULT_PRICING_OFFPEAK) / 100
             )
             return self.async_create_entry(title="", data=user_input)
 
@@ -286,40 +237,27 @@ class Mylight150OptionsFlowHandler(OptionsFlow):
                     unit_of_measurement="min",
                 )
             ),
-            vol.Optional(
-                CONF_UPDATE_INITIAL,
-                default=self.config_entry.options.get(
-                    CONF_UPDATE_INITIAL, DEFAULT_UPDATE_INITIAL
-                ),
-            ): bool,
-            vol.Optional(
-                CONF_PRICING_BASE,
-                default=self.config_entry.options.get(
-                    CONF_PRICING_BASE, DEFAULT_PRICING_BASE
-                )
-                * 100,
-            ): NumberSelector(_PRICING_SELECTOR),
         }
-
-        # Pricing offpeak only if type is HPHC
-        if pricing_type == CONF_PRICING_TYPE_HPHC:
-            schema[
-                vol.Optional(
-                    CONF_PRICING_OFFPEAK,
-                    default=self.config_entry.options.get(
-                        CONF_PRICING_OFFPEAK, DEFAULT_PRICING_OFFPEAK
-                    )
-                    * 100,
-                )
-            ] = NumberSelector(_PRICING_SELECTOR)
 
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema(schema),
-            description_placeholders={
-                "pricing_type": pricing_type,
-            },
+            description_placeholders={},
         )
+
+
+def _tokens_path(hass, entry: ConfigEntry) -> str:
+    """Return the per-entry tokens path inside the HA config directory."""
+    return hass.config.path(f".storage/mylight150_tokens_{entry.entry_id}")
+
+
+async def _async_clear_token(hass, entry: ConfigEntry) -> None:
+    """Purge the tokens file of a config entry."""
+    from .utils.api import Mylight150ApiClient  # local import to avoid cycles
+
+    api = Mylight150ApiClient(hass, "", "", _tokens_path(hass, entry))
+    await api.async_clear_tokens()
+    _LOGGER.debug("Tokens purged for entry %s", entry.entry_id)
 
 
 __all__ = ["Mylight150ConfigFlow", "Mylight150OptionsFlowHandler"]

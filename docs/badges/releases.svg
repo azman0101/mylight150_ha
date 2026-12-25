@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="134" height="26" role="img" aria-label="GitHub Releases">
+  <title>GitHub Releases</title>
+  <rect width="60" height="26" fill="#40464e"/>
+  <rect x="60" width="74" height="26" fill="#286b99"/>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana, DejaVu Sans, sans-serif" font-size="12">
+    <text x="30" y="17">GitHub</text>
+    <text x="97" y="17">Releases</text>
+  </g>
+</svg>

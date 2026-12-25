@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="127" height="26" role="img" aria-label="GitHub Commits">
+  <title>GitHub Commits</title>
+  <rect width="60" height="26" fill="#40464e"/>
+  <rect x="60" width="67" height="26" fill="#525b88"/>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana, DejaVu Sans, sans-serif" font-size="12">
+    <text x="30" y="17">GitHub</text>
+    <text x="93.5" y="17">Commits</text>
+  </g>
+</svg>
