@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import logging
+import re
 from typing import Any
 
-from homeassistant.components.diagnostics import async_redact_data
+from homeassistant.components.diagnostics import REDACTED, async_redact_data
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import CONF_API_KEY
 from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
 
 from .const import CONF_PASSWORD, CONF_USERNAME, DOMAIN
 from .coordinator import Mylight150Coordinator
@@ -18,6 +21,8 @@ _LOGGER = logging.getLogger(__name__)
 TO_REDACT = {
     "access_token",
     "address",
+    "contractNumber",
+    CONF_API_KEY,
     CONF_PASSWORD,
     CONF_USERNAME,
     "entry_id",
@@ -31,15 +36,9 @@ DIAGNOSTIC_ENDPOINTS: list[tuple[str, str]] = [
     ("root", "/"),
     ("v2", "/v2"),
     ("v3", "/v3"),
-    ("v2_installation", "/v2/installations/{code}"),
-    ("v2_installation_detail", "/v2/installations/{code}/Detail"),
-    ("v2_installation_home", "/v2/installations/{code}/home"),
     ("v3_contract", "/v3/contract"),
     ("v3_contract_energy-pricing", "/v3/contract/energy-pricing"),
     ("v3_contract_activation_tracking", "/v3/contract-activation-tracking"),
-    # Live data
-    ("v3_measures", "/v3/measures"),
-    ("v3_measures_series", "/v3/measures/series"),
     # Options from contracts (MSB, MSP, MSH, etc.)
     ("v3_contract_options", "/v3/contract/options"),
     ("v3_contract_options_msb", "/v3/contract/options/msb"),
@@ -47,21 +46,39 @@ DIAGNOSTIC_ENDPOINTS: list[tuple[str, str]] = [
     ("v3_contract_options_msp", "/v3/contract/options/msp"),
     ("v3_contract_options_msh", "/v3/contract/options/msh"),
     ("v3_contract_options_myBatteryWithEms", "/v3/contract/options/myBatteryWithEms"),
-    # Savings and money pot
-    ("v3_savings", "/v3/savings"),
-    ("v3_money_pot", "/v3/money-pot"),
+    ### MB (MyBattery)
+    ("v3_mb_dso", "/v3/mb/dso"),
+    ("v3_mb_dso_consumption", "/v3/mb/dso/consumption"),
+    (
+        "v3_mb_dso_consumption_history_last_year",
+        "/v3/mb/dso/consumption/history?year={last_year}",
+    ),
+    (
+        "v3_mb_dso_consumption_history_current_year",
+        "/v3/mb/dso/consumption/history?year={current_year}",
+    ),
+    ("v3_mb_dso_injection", "/v3/mb/dso/injection"),
+    (
+        "v3_mb_dso_injection_history_last_year",
+        "/v3/mb/dso/injection/history?year={last_year}",
+    ),
+    (
+        "v3_mb_dso_injection_history_current_year",
+        "/v3/mb/dso/injection/history?year={current_year}",
+    ),
+    ### MSB (MySmartBattery)
+    ("v3_msb_legacy", "/v3/msb/legacy"),
+    ("v3_virtual-battery_state", "/v3/virtual-battery/state"),
     # Energy, production and consumption
     ("v3_energies", "/v3/energies"),
     ("v3_production", "/v3/production"),
-    ("v3_production_day", "/v3/production?aggregation=Days"),
+    ("v3_production_aggregation_Days", "/v3/production?aggregation=Days"),
     ("v3_consumption", "/v3/consumption"),
-    ("v3_consumption_day", "/v3/consumption?aggregation=Days"),
-    # Piloted Equipment (HVAC, water heater, etc.)
-    ("v2_equipments", "/v2/installations/{code}/equipments"),
-    (
-        "v2_electricalVehicle10",
-        "/v2/installations/{code}/home?evCharger=electricalVehicle10&msb=msb01",
-    ),
+    ("v3_consumption_aggregation_Days", "/v3/consumption?aggregation=Days"),
+    # Live data
+    ("v3_measures", "/v3/measures"),
+    ("v3_measures_series", "/v3/measures/series"),
+    ### Piloted Equipment (Heat pump, water heater, etc.)
     ("v3_equipments", "/v3/equipments"),
     ("v3_equipments_hvacAirToWater05", "/v3/equipments/hvacAirToWater05/heatPump"),
     (
@@ -85,12 +102,9 @@ DIAGNOSTIC_ENDPOINTS: list[tuple[str, str]] = [
         "/v3/equipments/electricalVehicle10/evCharger/availableChargingModes",
     ),
     ("evcharger", "/EVChargers"),
-    # MB (MyBattery)
-    ("v3_mb", "/v3/mb"),
-    ("v3_mb_legacy", "/v3/mb/legacy"),
-    # MSB (MySmartBattery)
-    ("v3_msb_legacy", "/v3/msb/legacy"),
-    ("v3_virtual_battery_state", "/v3/virtual-battery/state"),
+    # Savings and money pot
+    ("v3_savings", "/v3/savings"),
+    ("v3_money-pot", "/v3/money-pot"),
 ]
 
 
@@ -100,9 +114,9 @@ async def async_get_config_entry_diagnostics(
 ) -> dict[str, Any]:
     """Entry point for diagnostics. Called by HA when user requests a diagnostic report."""
     coordinator: Mylight150Coordinator = hass.data[DOMAIN][entry.entry_id]
+    _LOGGER.info("Start collecting diagnostic data...")
 
-    return {
-        # Configuration Infos
+    data = {
         "config_entry": async_redact_data(
             {
                 "entry_id": entry.entry_id,
@@ -114,42 +128,87 @@ async def async_get_config_entry_diagnostics(
                 "options": dict(entry.options),
             },
             TO_REDACT,
-        ),
-        # Coordinator status and last data
-        "coordinator": {
-            "installation_code": coordinator.installation_code,
-            "update_interval_sec": coordinator.update_interval.total_seconds()
-            if coordinator.update_interval
-            else None,
-            "last_update_success": coordinator.last_update_success,
-            "last_exception": str(coordinator.last_exception)
-            if coordinator.last_exception
-            else None,
-        },
-        # Last data parsed during the last coordinator update
-        "last_data": coordinator.data if coordinator.data else "No data available",
-        # Raw dump from the list of endpoints
-        "api_dump": await _async_fetch_diagnostic_endpoints(coordinator),
+        )
     }
+    data.update(
+        {
+            "coordinator": {
+                "update_interval_sec": coordinator.update_interval.total_seconds()
+                if coordinator.update_interval
+                else None,
+                "last_update_success": coordinator.last_update_success,
+                "last_exception": str(coordinator.last_exception)
+                if coordinator.last_exception
+                else None,
+            }
+        }
+    )
+    data.update(
+        {
+            "last_data": async_redact_data(coordinator.data, TO_REDACT)
+            if coordinator.data
+            else {"error": "No data available"},
+        }
+    )
+    data.update(
+        {
+            "api_endpoints": await _async_fetch_diagnostic_endpoints(coordinator),
+        }
+    )
+    _LOGGER.info("Diagnostic data collection completed.")
+    return data
 
 
 async def _async_fetch_diagnostic_endpoints(
     coordinator: Mylight150Coordinator,
 ) -> dict[str, Any]:
     """Call each endpoint in DIAGNOSTIC_ENDPOINTS and return the results."""
-    code = coordinator.installation_code or "unknown"
     results: dict[str, Any] = {}
 
-    for key, endpoint_template in DIAGNOSTIC_ENDPOINTS:
-        # Replace the {code} placeholder with the actual installation code
-        endpoint = endpoint_template.replace("{code}", code)
+    for key, endpoint in DIAGNOSTIC_ENDPOINTS:
+        # Replace the {last_year} and {current_year} placeholders with actual years
+        if endpoint.find("{last_year}") != -1:
+            endpoint = endpoint.replace("{last_year}", str(dt_util.now().year - 1))
+        if endpoint.find("{current_year}") != -1:
+            endpoint = endpoint.replace("{current_year}", str(dt_util.now().year))
+
         try:
-            _LOGGER.debug("Diagnostics: API call of '%s'", endpoint)
-            results[key] = await coordinator._api.async_call_api(endpoint)
+            results[key] = await coordinator.api.async_call_api(endpoint)
         except Exception as err:  # noqa: BLE001
-            # Catching all exceptions to prevent the diagnostic from being blocked
             results[key] = {"error": str(err)}
-            _LOGGER.warning("Diagnostics: Error on requesting: %s", err)
+            message = str(err)
+            if code := _extract_installation_code(results):
+                message = _redact_text(message, code)
+            _LOGGER.debug("Error on requesting %s: %s", key, message)
 
     results = async_redact_data(results, TO_REDACT)
+
+    # Hide the installation code (still needed by the API, only masked here)
+    if code := _extract_installation_code(results):
+        results = _redact_text(results, code)
     return results
+
+
+def _extract_installation_code(endpoints: dict[str, Any]) -> str | None:
+    """Find the installation code in the rel=installation link of /v2."""
+    v2 = endpoints.get("v2")
+    links = v2.get("links") if isinstance(v2, dict) else None
+    if not isinstance(links, list):
+        return None
+    for link in links:
+        if isinstance(link, dict) and link.get("rel") == "installation":
+            match = re.search(r"/installations/([^/?#]+)$", str(link.get("href", "")))
+            if match:
+                return match.group(1)
+    return None
+
+
+def _redact_text(obj: Any, text: str) -> Any:
+    """Recursively replace `text` by REDACTED in all strings (keys and values)."""
+    if isinstance(obj, str):
+        return obj.replace(text, REDACTED)
+    if isinstance(obj, dict):
+        return {_redact_text(k, text): _redact_text(v, text) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_redact_text(v, text) for v in obj]
+    return obj

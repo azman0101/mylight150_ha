@@ -5,11 +5,13 @@ from __future__ import annotations
 import logging
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.const import CONF_API_KEY
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
-from .api import Mylight150ApiClient
+from .config_flow import _tokens_path
 from .const import (
     CONF_PASSWORD,
     CONF_UPDATE_INTERVAL,
@@ -20,17 +22,28 @@ from .const import (
     PLATFORMS,
 )
 from .coordinator import Mylight150Coordinator
+from .utils.api import Mylight150ApiClient
 
 _LOGGER = logging.getLogger(__name__)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    # API instanciation
+    if not entry.data.get(CONF_API_KEY):
+        raise ConfigEntryError(
+            "Reconfigure MyLight150 with your MyLight API subscription key."
+        )
     api = Mylight150ApiClient(
         hass=hass,
         username=entry.data[CONF_USERNAME],
         password=entry.data[CONF_PASSWORD],
+        subscription_key=entry.data[CONF_API_KEY],
+        tokens_path=_tokens_path(hass, entry),
     )
+    # Restore the tokens from the backup file
+    await api.async_load_tokens()
+
+    # Close the API client sessions on unload
+    entry.async_on_unload(api.async_close)
 
     # Coordinator instantiation (pooling time comes from option in config entry)
     update_interval = entry.options.get(CONF_UPDATE_INTERVAL, DEFAULT_UPDATE_INTERVAL)
@@ -41,14 +54,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         update_interval_minutes=update_interval,
     )
 
-    # Restore long term data & First refresh
+    # Restore long term data & First data refresh
     await coordinator.async_load_persistent_data()
     await coordinator.async_config_entry_first_refresh()
 
     # Cleanup all historical devices (old identifier) associated with this config entry
     await _async_cleanup_orphan_devices(hass, entry, IDENTIFIER)
 
-    # Storing coordinator into hass.data to be acccessible from sensor.py
+    # Storing coordinator into hass.data to be accessible from sensor.py
     hass.data.setdefault(DOMAIN, {})
     hass.data[DOMAIN][entry.entry_id] = coordinator
 
@@ -65,7 +78,7 @@ async def async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Called when the integration is reloaded or deleted.Unloads platforms and cancels scheduled tasks."""
+    """Called when the integration is reloaded or deleted. Unloads platforms and cancels scheduled tasks."""
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
     if unload_ok:
@@ -75,13 +88,14 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return unload_ok
 
 
-async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Called when any option changed (refresh delay time, etc.)"""
-    _LOGGER.debug("Mofidied options, reloading integration.")
-    await hass.config_entries.async_reload(entry.entry_id)
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Called after the entry has been removed: purge the tokens backup file."""
+    # Throwaway client: only used for its backup helpers, no request is made.
+    api = Mylight150ApiClient(hass, "", "", _tokens_path(hass, entry))
+    await api.async_clear_tokens()
+    _LOGGER.debug("Tokens removed for entry %s", entry.entry_id)
 
 
-@callback
 async def _async_cleanup_orphan_devices(
     hass: HomeAssistant, entry: ConfigEntry, valid_identifiers: str | None
 ) -> None:
@@ -94,7 +108,7 @@ async def _async_cleanup_orphan_devices(
     expected = (DOMAIN, valid_identifiers)
 
     for device in devices:
-        if device.identifiers == expected:
+        if expected in device.identifiers:
             continue
 
         # Never delete a device that still has active entities
@@ -102,11 +116,14 @@ async def _async_cleanup_orphan_devices(
             entity_registry, device.id, include_disabled_entities=True
         ):
             _LOGGER.info(
-                f"Device '{device.name}' does not correspond to any expected identifier but still has entities, not deleting."
+                "Device '%s' does not correspond to any expected identifier but still has entities, not deleting.",
+                device.name,
             )
             continue
 
         _LOGGER.debug(
-            f"Removing orphan device {device.id} (identifiers={device.identifiers})"
+            "Removing orphan device %s (identifiers=%s)",
+            device.id,
+            device.identifiers,
         )
         device_registry.async_remove_device(device.id)

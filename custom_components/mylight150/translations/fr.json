@@ -1,15 +1,16 @@
 {
   "config": {
     "abort": {
-      "invalid_credentials": "Informations d'identification non valides",
+      "invalid_credentials": "Informations d'identification non valides.",
       "user_already_configured": "Le compte a déjà été configuré.",
-      "reconfigure_successful": "Configuration mise à jour avec succès",
+      "reconfigure_successful": "Configuration mise à jour avec succès.",
       "already_configured": "Ce compte est déjà configuré."
     },
     "create_entry": {},
     "error": {
-      "invalid_credentials": "Informations d'identification non valides",
-      "invalid_username": "Nom d'utilisateur invalide",
+      "invalid_credentials": "Informations d'identification non valides.",
+      "invalid_username": "Nom d'utilisateur invalide.",
+      "cannot_connect": "Impossible de joindre le serveur mylight150, réessayez plus tard.",
       "unexpected": "Erreur inattendue lors de la communication avec le serveur mylight150.",
       "user_already_configured": "Le compte a déjà été configuré."
     },
@@ -18,33 +19,27 @@
         "title": "mylight150 - Compte",
         "description": "Entrez les identifiants de votre compte mylight150.",
         "data": {
-          "username": "Nom d'utilisateur",
+          "username": "Nom d'utilisateur (email)",
           "password": "Mot de passe",
-          "tarif_hp": "Tarif heures pleines (HP)",
-          "tarif_hc": "Tarif heures creuses (HC)"
+          "api_key": "Clé d’abonnement API MyLight"
         }
       },
       "options": {
         "title": "mylight150 - Réglages",
-        "description": "Type de tarification détectée : **{pricing_type}**.\n\nEntrez votre tarification électrique pour permettre de calculer les coûts dans le dashboard Energie.",
+        "description": "",
         "data": {
-          "update_interval": "Intervalle de mise à jour",
-          "update_initial": "Mise à jour au démarrage",
-          "pricing_base": "Tarif heures pleines (c€/kWh)",
-          "pricing_offpeak": "Tarif heures creuses (c€/kWh)"
+          "update_interval": "Intervalle de mise à jour"
         },
         "data_description": {
-          "update_interval": "Minutes etre les mises à jour depuis le cloud.",
-          "update_initial": "Faire une mise à jour à démarrage de Home Assistant.",
-          "pricing_base": "Votre tarif standard ou heures pleines, exprimé en centimes d'Euros.",
-          "pricing_offpeak": "Votre tarif heures creuses, exprimé en centimes d'Euros (uniquement pour les contrats HP/HC)."
+          "update_interval": "Minutes entre les mises à jour depuis le cloud."
         }
       },
       "reconfigure": {
-        "title": "Mise à jour de la configuration de mylight150",
+        "title": "mylight150 - Mise à jour de la configuration",
         "description": "Mise à jour des réglages du compte **{username}**.",
         "data": {
-          "password": "Mot de passe"
+          "password": "Mot de passe",
+          "api_key": "Clé d’abonnement API MyLight"
         }
       }
     }
@@ -53,18 +48,12 @@
     "step": {
       "init": {
         "title": "mylight150 - Mise à jour de la configuration",
-        "description": "Type de tarification détectée : **{pricing_type}**.\n\nEntrez votre tarification électrique pour permettre de calculer les coûts dans le dashboard Energie.",
+        "description": "",
         "data": {
-          "update_initial": "Mise à jour au démarrage",
-          "update_interval": "Intervalle de mises à jour",
-          "pricing_base": "Votre tarif standard ou heures pleines.",
-          "pricing_offpeak": "Votre tarif heures creuses (contrat HC/HP uniquement)."
+          "update_interval": "Intervalle de mise à jour"
         },
         "data_description": {
-          "update_initial": "Effectuer une mise à jour immédiatement après le démarrage.",
-          "update_interval": "Minutes entre les mises à jour du cloud.",
-          "pricing_base": "Votre tarif standard ou heures pleines.",
-          "pricing_offpeak": "Votre tarif heures creuses (contrat HC/HP uniquement)."
+          "update_interval": "Minutes entre les mises à jour depuis le cloud."
         }
       }
     }
@@ -88,11 +77,16 @@
       "msb_autonomy": { "name": "Autonomie batterie virtuelle" },
       "msb_capacity": { "name": "Capacité batterie virtuelle" },
       "msb_level": { "name": "Niveau batterie virtuelle" },
+      "mb_autonomy": { "name": "Autonomie batterie virtuelle" },
+      "mb_energy_charge": { "name": "Charge batterie virtuelle" },
+      "mb_energy_conso_from_grid": { "name": "Energie réseau consommée"},
+      "mb_energy_discharge": { "name": "Décharge batterie virtuelle" },
+      "mb_last_update": { "name": "Dernière mise à jour de la batterie virtuelle" },
       "savings": { "name": "Économies mensuelles" },
       "heatpump_mode": {
-        "name": "Mode smart de la PAC",
+        "name": "Mode smart de la chaudière",
         "state": {
-          "off": "Eteint",
+          "off": "Éteint",
           "on": "Allumé"
         }
       },
@@ -122,34 +116,47 @@
           "offpeak": "Heures creuses"
         }
       },
+      "energy_conso_from_solar": { "name": "Énergie solaire auto-consommée" },
+      "energy_conso_from_msb": { "name": "Énergie déchargée de la batterie virtuelle" },
+      "energy_conso_from_grid": { "name": "Énergie réseau consommée" },
+      "energy_consumption": { "name": "Énergie totale consommée" },
+      "energy_option_evcharger": { "name": "Énergie de la borne de recharge" },
+      "energy_option_heatpump": { "name": "Énergie de la chaudière" },
+      "energy_option_waterheater": { "name": "Énergie du chauffe-eau" },
+      "energy_prod_from_solar": { "name": "Énergie solaire produite" },
+      "energy_prod_to_msb": { "name": "Énergie chargée dans la batterie virtuelle" },
+      "energy_prod_to_grid": { "name": "Énergie réseau injectée" },
       "evcharger_charging_consumption": { "name": "Consommation de la recharge" },
       "evcharger_charging_cost": { "name": "Coût de la recharge" },
       "evcharger_charging_moneypot": { "name": "Cagnottage de la recharge" },
-      "energy_prod_from_solar": { "name": "Energie solaire produite" },
-      "energy_prod_to_msb": { "name": "Energie chargée dans la batterie virtuelle" },
-      "energy_prod_to_grid": { "name": "Energie réseau injectée" },
-      "energy_consumption": { "name": "Energie totale consommée" },
-      "energy_conso_from_solar": { "name": "Energie solaire auto-consommée" },
-      "energy_conso_from_msb": { "name": "Energie déchargée de la batterie virtuelle" },
-      "energy_conso_from_grid": { "name": "Energie réseau consommée" },
+      "pricing_base": { "name": "Tarif de base" },
+      "pricing_peak": { "name": "Tarif heures pleines" },
+      "pricing_offpeak": { "name": "Tarif heures creuses" },
+      "subscription_power": { "name": "Puissance d'abonnement" },
       "pricing_mode": {
         "name": "Mode de tarif",
         "state": {
           "base": "Base",
+          "hphc": "HP/HC",
           "peak": "Heures pleines",
           "offpeak": "Heures creuses"
         }
       },
       "current_pricing": { "name": "Tarif actuel" },
-      "money_pot": { "name": "Solde de la cagnotte" }
+      "money_pot": { "name": "Solde de la cagnotte" },
+      "money_pot_evcharger": { "name": "Cagnottage de la borne de recharge" },
+      "money_pot_heatpump": { "name": "Cagnottage de la chaudière" },
+      "money_pot_waterheater": { "name": "Cagnottage du chauffe-eau" }
     },
     "binary_sensor": {
+      "option_encore": { "name": "Encore" },
       "option_evcharger": { "name": "Borne de recharge" },
-      "option_hvac": { "name": "Chaudière" },
+      "option_heatpump": { "name": "Chaudière" },
       "option_mb": { "name": "MyBattery" },
       "option_msb": { "name": "MySmartBattery" },
       "option_msp": { "name": "MySmartPilot" },
-      "option_waterheater": { "name": "Ballon d'eau chaude" }
+      "option_sunflex": { "name": "Sunflex" },
+      "option_waterheater": { "name": "Chauffe-eau" }
     }
   }
 }

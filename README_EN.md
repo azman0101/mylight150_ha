@@ -1,10 +1,15 @@
 # Home Assistant mylight150 Integration
 
+> **1.3.2 upgrade** — Obtain a personal MyLight API subscription key before upgrading. Use Reconfigure on existing entries and enter your password and key. This version supports one account.
+
+> Fork maintained by [azman0101](https://github.com/azman0101/mylight150_ha), based on [Racailloux/mylight150_ha at 934dd9c5](https://github.com/Racailloux/mylight150_ha/commit/934dd9c5).
+
 [![ML150xHA](ML150xHA_EN.jpg)][releases]
 
 [![GitHub Release][releases-shield]][releases] 
-[![hacs][hacsbadge]][hacs] 
+[![Marketplace][marketplacebadge]][marketplace]
 [![License][license-shield]](LICENSE)
+
 [![GitHub Activity][commits-shield]][commits] 
 ![Project Maintenance][maintenance-shield]
 
@@ -22,14 +27,16 @@ Energy board can be feed by all informations from sensors.
 
 There are two ways this integration can be installed into [Home Assistant](https://www.home-assistant.io).
 
-The easiest and recommended way is to install the integration using [HACS](https://hacs.xyz), which makes future updates easy to track and install.
+The easiest and recommended way is to install the integration using the [Marketplace](https://www.home-assistant.io/integrations/marketplace/), which makes future updates easy to track and install.
+
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)][marketplace]
 
 Alternatively, installation can be done manually by copying the files in this repository into the `custom_components` directory in the Home Assistant configuration directory:
 
 1. Open the configuration directory of your Home Assistant installation.
 2. If you do not have a `custom_components` directory, create it.
 3. In the `custom_components` directory, create a new directory called `mylight150`.
-4. Copy all files from the `custom_components/mylight150_ha/` directory in this repository into the `mylight150` directory.
+4. Copy all files from the `custom_components/mylight150/` directory in this repository into the `mylight150` directory.
 5. Restart Home Assistant.
 6. Add the integration to Home Assistant (see **Configuration**).
 
@@ -44,9 +51,6 @@ To add the integration, go to **Settings ➤ Devices & Services ➤ Integrations
 | `Username`              | `string` | –       | The username associated with your mylight150 account.                                                                                             |
 | `Password`              | `string` | –       | The password for your mylight150 account.                                                                                                         |
 | `Update Interval`       | `int`    | `10`    | Frequency (in minutes) to fetch status data from MyLight.<br>Minimum allowed is 10 minutes.<br>\* _Can be updated later via the CONFIGURE menu._  |
-| `Scan at startup`       | `bool`   | `True`  | Allow to do a full data update at every restart of Home Assistant._                                                                               |
-| `Peak hours pricing`    | `float`   | `0.23` | Base pricing, or peak hours pricing, if Peak/OffPeak pricing is detected._                                                                        |
-| `Offpeak hours pricing` | `float`   | `0.14` | Offpeak hours pricing, if Peak/OffPeak pricing is detected._                                                                                      |
 
 
 ## Options
@@ -56,17 +60,30 @@ Find configuration options under **Settings ➤ Devices & Services ➤ Integrati
 | Name                    | Type      | Default | Description                                                                                                                                       |
 | ----------------------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Update Interval`       | `int`     | `10`    | Frequency (in minutes) to fetch status data from MyLight.<br>Minimum allowed is 10 minutes.<br>\* _Can be updated later via the CONFIGURE menu._  |
-| `Scan at startup`       | `bool`    | `True`  | Allow to do a full data update at every restart of Home Assistant._                                                                               |
-| `Peak hours pricing`    | `float`   | `0.23`  | Base pricing, or peak hours pricing, if Peak/OffPeak pricing is detected._                                                                        |
-| `Offpeak hours pricing` | `float`   | `0.14`  | Offpeak hours pricing, if Peak/OffPeak pricing is detected._                                                                                      |
 
 
 ## Provided Entities
 
-The device will take the name of 'mylight150 <installation_code>' where the installation code is a unique ID that mylight150 generate for your own installation.
-This will be the base of all entity ID structure : mylight150_entity_name
+### Common sensors
 
-### Sensors
+| Entity ID                                          | Description                                                                           | Unit | State Class        |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------- | ---- | ------------------ |
+| `sensor.mylight150_option_msb`                     | MySmartBattery                                                                        |   -  | `binary`           |
+| `sensor.mylight150_option_mb`                      | MyBattery                                                                             |   -  | `binary`           |
+| `sensor.mylight150_option_msp`                     | MySMartPilot                                                                          |   -  | `binary`           |
+| `sensor.mylight150_option_waterheater`             | Water heater piloted option                                                           |   -  | `binary`           |
+| `sensor.mylight150_option_option_heatpump`         | Heat pump piloted option                                                              |   -  | `binary`           |
+| `sensor.mylight150_option_evcharger`               | EV Charger piloted option                                                             |   -  | `binary`           |
+| `sensor.mylight150_option_encore`                  | ENCORE physical battery option                                                        |   -  | `binary`           |
+| `sensor.mylight150_option_sunflex`                 | SUNFLEX solar production management option                                            |   -  | `binary`           |
+| | | | |
+| `sensor.mylight150_pricing_mode`                   | Current pricing mode, depending on the contract.                                      |  -   | `text`             |
+| `sensor.mylight150_current_pricing`                | Current pricing value.                                                                | €/kWh| `measurement`      |
+| `sensor.mylight150_pricing_base`                   | Pricing value for BASE tariff                                                         | €/kWh| `measurement`      |
+| `sensor.mylight150_pricing_peak`                   | Peak Hours pricing value for HP/HC tariff                                             | €/kWh| `measurement`      |
+| `sensor.mylight150_pricing_offpeak`                | Off-peak Hours pricing value for HP/HC tariff                                         | €/kWh| `measurement`      |
+
+### MySmartBattery sensors
 
 | Entity ID                                          | Description                                                              | Unit | State Class        |
 | -------------------------------------------------- | ------------------------------------------------------------------------ | ---- | ------------------ |
@@ -78,15 +95,6 @@ This will be the base of all entity ID structure : mylight150_entity_name
 | `sensor.mylight150_msb_power`                      | Virtual battery power                                                    | kW   | `measurement`      |
 | `sensor.mylight150_msb_autonomy`                   | Virtual battery autonomy                                                 | kWh  | `measurement`      |
 | `sensor.mylight150_msb_capacity`                   | Virtual battery capacity                                                 | kWh  | `measurement`      |
-| `sensor.mylight150_money_pot`                      | Current value of your money pot                                          | EUR  | `measurement`      |
-| | | | |
-| `sensor.mylight150_heatPump_mode`                  | Current heat pump mode                                                   |  -   | `text`             |
-| `sensor.mylight150_waterHeater_mode`               | Current water heater mode                                                |  -   | `text`             |
-| `sensor.mylight150_evcharger_state`                | EV charger state                                                         |   -  | `text`             |
-| `sensor.mylight150_evcharger_charging_type`        | EV charger charging type                                                 |   -  | `text`             |
-| `sensor.mylight150_evcharger_charging_consumption` | EV charger charging consumption                                          | kWh  | `total`            |
-| `sensor.mylight150_evcharger_charging_cost`        | EV charger charging cost                                                 | EUR  | `total`            |
-| `sensor.mylight150_evcharger_charging_moneypot`    | EV charger charging money pot                                            | EUR  | `total`            |
 | | | | |
 | `sensor.mylight150_energy_prod_from_solar `        | Solar energy production since integration installation                   | kWh  | `total_increasing` |
 | `sensor.mylight150_energy_prod_to_msb`             | Virtual battery energy in since integration installation                 | kWh  | `total_increasing` |
@@ -95,23 +103,37 @@ This will be the base of all entity ID structure : mylight150_entity_name
 | `sensor.mylight150_energy_conso_from_solar`        | Solar energy self-consumption since integration installation             | kWh  | `total_increasing` |
 | `sensor.mylight150_energy_conso_from_msb`          | Virtual battery energy out since integration installation                | kWh  | `total_increasing` |
 | `sensor.mylight150_energy_conso_from_grid`         | Grid energy consumption since integration installation                   | kWh  | `total_increasing` |
+
+### MyBattery sensors
+
+| Entity ID                                          | Description                                                              | Unit | State Class        |
+| -------------------------------------------------- | ------------------------------------------------------------------------ | ---- | ------------------ |
+| `sensor.mylight150_solar_production`               | Date of the last update of virtual batterie counter                      |   -  | `date`             |
+| `sensor.mylight150_mb_autonomy`                    | Virtual battery status at the given date                                 | kWh  | `measurement`      |
+| `sensor.mylight150_mb_energy_conso_from_grid`      | Grid energy consumption since integration installation                   | kWh  | `total_increasing` |
+| `sensor.mylight150_mb_energy_charge`               | Virtual battery energy in since integration installation                 | kWh  | `total_increasing` |
+| `sensor.mylight150_mb_energy_discharge`            | Virtual battery energy out since integration installation                | kWh  | `total_increasing` |
+
+### MySmartPilot sensors
+
+| Entity ID                                          | Description                                                              | Unit | State Class        |
+| -------------------------------------------------- | ------------------------------------------------------------------------ | ---- | ------------------ |
+| `sensor.mylight150_money_pot`                      | Current value of your money pot                                          | EUR  | `measurement`      |
 | | | | |
-| `sensor.mylight150_pricing_mode`                   | Current pricing mode, depending on the contract.                         |  -   | `text`             |
-| `sensor.mylight150_current_pricing`                | Current pricing value. Pricing needs to be configured.                   | €/kWh| `measurement`      |
-
-
-## Informations wanted
-**⚠️ Some features needs users data to be implemented**
-As the maintainers don't get all mylight150 options, if you own some that are not implemented, you are welvcome to contact us. Diagnotics data will be needed
-* MyBattery<br/>
-  Integration of the MyBattery option
-* evCharger<br/>
-  Integration of the car charger equipment
+| `sensor.mylight150_waterHeater_mode`               | Current water heater mode                                                |  -   | `text`             |
+| | | | |
+| `sensor.mylight150_heatPump_mode`                  | Current boiler mode                                                      |  -   | `text`             |
+| | | | |
+| `sensor.mylight150_evcharger_state`                | EV charger state                                                         |   -  | `text`             |
+| `sensor.mylight150_evcharger_charging_type`        | EV charger charging type                                                 |   -  | `text`             |
+| `sensor.mylight150_evcharger_charging_consumption` | EV charger charging consumption                                          | kWh  | `total`            |
+| `sensor.mylight150_evcharger_charging_cost`        | EV charger charging cost                                                 | EUR  | `total`            |
+| `sensor.mylight150_evcharger_charging_moneypot`    | EV charger charging money pot                                            | EUR  | `total`            |
 
 
 ## Credits
 * [Home Assistant](https://github.com/home-assistant) : Home Assistant open-source powerful domotic plateform.
-* [marketplace](https://next.home-assistant.io/integrations/marketplace) : Home Asssitant marketplace lets you find and install community-created integrations that are not available in HA code.
+* [marketplace](https://next.home-assistant.io/integrations/marketplace) : Home Assistant marketplace lets you find and install community-created integrations that are not available in HA code.
 * [mylight150] : Electricity provider with virtual battery support.
 * [hassio MyLight integration](https://github.com/acesyde/hassio_mylight_integration) : MyLight system integration for previous API from MtLight System (MYHome)
 
@@ -119,11 +141,11 @@ As the maintainers don't get all mylight150 options, if you own some that are no
 ---
 
 [mylight150]: https://www.mylight-systems.com/
-[commits-shield]: https://img.shields.io/github/commit-activity/y/Racailloux/mylight150_ha.svg?style=for-the-badge
-[commits]: https://github.com/Racailloux/mylight150_ha/commits/main
-[marketplace]: https://next.home-assistant.io/integrations/marketplace
-[hacsbadge]: https://img.shields.io/badge/HACS-Default-orange.svg?style=for-the-badge
-[license-shield]: https://img.shields.io/github/license/Racailloux/mylight150_ha.svg?style=for-the-badge
-[maintenance-shield]: https://img.shields.io/badge/maintainer-Racailloux-blue.svg?style=for-the-badge
-[releases-shield]: https://img.shields.io/github/release/Racailloux/mylight150_ha.svg?style=for-the-badge
-[releases]: https://github.com/Racailloux/mylight150_ha/releases
+[commits-shield]: https://img.shields.io/github/commit-activity/y/azman0101/mylight150_ha.svg?style=for-the-badge
+[commits]: https://github.com/azman0101/mylight150_ha/commits/main
+[marketplacebadge]: https://img.shields.io/badge/Marketplace-Default-41BDF5.svg?style=for-the-badge
+[marketplace]: https://my.home-assistant.io/redirect/marketplace_repository/?owner=azman0101&repository=mylight150_ha&category=integration
+[license-shield]: https://img.shields.io/github/license/azman0101/mylight150_ha.svg?style=for-the-badge
+[maintenance-shield]: https://img.shields.io/badge/maintainer-azman0101-blue.svg?style=for-the-badge
+[releases-shield]: https://img.shields.io/github/release/azman0101/mylight150_ha.svg?style=for-the-badge
+[releases]: https://github.com/azman0101/mylight150_ha/releases
